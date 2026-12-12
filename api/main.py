@@ -251,24 +251,20 @@ async def _analyze_upload(file: UploadFile):
                     temp_dir_path,
                 )
             except FlowExtractionError as error:
+                # Keep converter/model diagnostics in server logs, never in the
+                # API response. WARNING ensures operators see failures at the
+                # default logging level without exposing internals to clients.
                 logger.warning(
-                    "Flow extraction failed for %s: %s",
+                    "Flow extraction failed for %s: %s; diagnostics: %s",
                     filename,
                     error.message,
+                    error.details or "none",
                 )
                 content = {
                     "status": "error",
                     "message": error.message,
                     "error_code": error.code,
                 }
-                if error.details:
-                    # Keep converter/model diagnostics in server logs; avoid
-                    # returning internal paths or tool stderr to API clients.
-                    logger.debug(
-                        "Detailed analysis failure for %s: %s",
-                        filename,
-                        error.details,
-                    )
 
                 if error.code == "too_many_flows":
                     status_code = 413
