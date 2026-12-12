@@ -890,6 +890,35 @@ class AnalyzeApiIntegrationTest(unittest.TestCase):
             "cicflow_failed",
         )
 
+    def test_pcap_cicflow_failure_logs_details_without_exposing_them(self):
+        private_diagnostic = "/srv/internal/cicflowmeter: malformed capture"
+        with self.assertLogs("api.main", level="WARNING") as captured:
+            with mock.patch(
+                "detection.inference.subprocess.run",
+                return_value=subprocess.CompletedProcess(
+                    args=["cicflowmeter"],
+                    returncode=1,
+                    stdout="",
+                    stderr=private_diagnostic,
+                ),
+            ):
+                with self.pcap_file.open("rb") as handle:
+                    response = self.client.post(
+                        "/api/analyze",
+                        files={
+                            "file": (
+                                self.pcap_file.name,
+                                handle,
+                                "application/vnd.tcpdump.pcap",
+                            )
+                        },
+                    )
+
+        self.assertEqual(response.status_code, 500)
+        self.assertIn(private_diagnostic, "\n".join(captured.output))
+        self.assertNotIn(private_diagnostic, response.text)
+        self.assertNotIn("details", response.json())
+
     def test_pcap_missing_output_maps_to_500(self):
         with mock.patch(
             "detection.inference.subprocess.run",
