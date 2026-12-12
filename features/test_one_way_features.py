@@ -121,3 +121,17 @@ def test_training_selector_fails_when_contract_feature_is_missing():
 
 def test_adapter_model_keys_are_approved_one_way_features():
     assert set(MODEL_TO_CIC).issubset(set(ORIGINATOR_ONLY))
+
+
+def test_every_one_way_contract_feature_has_a_cicflowmeter_mapping():
+    assert set(MODEL_TO_CIC) == set(ORIGINATOR_ONLY)
+
+    sample_row = {column: float(index) for index, column in enumerate(MODEL_TO_CIC.values())}
+    adapted = adapt_cicflow_row(sample_row, ORIGINATOR_ONLY)
+
+    assert list(adapted) == ORIGINATOR_ONLY
+    assert adapted["Fwd Packet Length Std"] == sample_row["fwd_pkt_len_std"]
+    assert adapted[" Fwd IAT Total"] == sample_row["fwd_iat_tot"]
+    assert adapted["Fwd Header Length.1"] == sample_row["fwd_header_len"]
+    assert adapted[" Fwd Avg Bytes/Bulk"] == sample_row["fwd_byts_b_avg"]
+    assert adapted["Subflow Fwd Bytes"] == sample_row["subflow_fwd_byts"]
